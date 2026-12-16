@@ -107,7 +107,6 @@ Bundled resetters:
 The ORM is not built by the resetter (building it may need the database). Instead, a delegator hands the ORM to the resetter when the container creates it:
 
 ```php
-use Cycle\ORM\ORMInterface;
 use Sirix\Mezzio\RoadRunner\Runtime\CycleOrmHeapResetter;
 use Sirix\Mezzio\RoadRunner\Runtime\CycleOrmHeapResetterDelegator;
 
