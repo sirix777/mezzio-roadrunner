@@ -17,7 +17,7 @@ final class CycleOrmHeapResetterDelegator
     public function __invoke(ContainerInterface $container, string $name, callable $callback): ORMInterface
     {
         $orm = $callback();
-        ContainerResolver::forFactory($container, self::class)->get(CycleOrmHeapResetter::class)->track($orm);
+        ContainerResolver::forFactory($container, self::class)->getAs(CycleOrmHeapResetter::class, CycleOrmHeapResetter::class)->track($orm);
 
         return $orm;
     }
