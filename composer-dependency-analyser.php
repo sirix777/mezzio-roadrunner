@@ -13,7 +13,7 @@ $configuration = (new Configuration())
     ->ignoreErrorsOnPackage('monolog/monolog', [ErrorType::DEV_DEPENDENCY_IN_PROD])
     ->ignoreErrorsOnExtension('ext-session', [ErrorType::SHADOW_DEPENDENCY]);
 
-foreach (['mezzio/mezzio', 'psr/container', 'psr/http-factory', 'psr/http-server-handler', 'psr/log', 'sirix/container-resolver'] as $package) {
+foreach (['mezzio/mezzio', 'psr/http-factory', 'psr/http-server-handler'] as $package) {
     $configuration->ignoreErrorsOnPackage($package, [ErrorType::UNUSED_DEPENDENCY]);
 }
 
