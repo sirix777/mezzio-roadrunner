@@ -94,7 +94,7 @@ return [
 ];
 ```
 
-`RuntimeResetterInterface::reset()` is called after every request. `RuntimeWarmerInterface::warmup()` is called once per worker, before the first request. Services listed in `runtime_resetters` are combined by `CompositeRuntimeResetter`, which is what the application receives as `RuntimeResetterInterface`.
+`RuntimeResetterInterface::reset()` is called after every request. `RuntimeWarmerInterface::warmup()` is called once per worker, before the first request. Services listed in `runtime_resetters` are combined by `CompositeRuntimeResetter`, which is what the application receives as `RuntimeResetterInterface`. The bundled resetters (`LoggerRuntimeResetter`, `PhpSessionRuntimeResetter`, `CycleOrmHeapResetter`) are opt-in: none runs until its class is listed in `runtime_resetters`.
 
 Bundled resetters:
 
@@ -114,7 +114,7 @@ use Sirix\Mezzio\RoadRunner\Runtime\CycleOrmHeapResetterDelegator;
 return [
     'dependencies' => [
         'delegators' => [
-            ORMInterface::class => [CycleOrmHeapResetterDelegator::class],
+            'orm' => [CycleOrmHeapResetterDelegator::class],
         ],
     ],
     'runtime_resetters' => [
@@ -123,7 +123,7 @@ return [
 ];
 ```
 
-Use your own ORM service id as the delegator key if it is not `ORMInterface::class`.
+The key must be the service id that has the factory, not an alias; with `sirix/cycle-orm-factory` that id is `'orm'`.
 
 ## License
 
