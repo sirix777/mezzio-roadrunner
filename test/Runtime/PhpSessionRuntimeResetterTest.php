@@ -35,7 +35,7 @@ final class PhpSessionRuntimeResetterTest extends TestCase
         try {
             self::assertSame(PHP_SESSION_ACTIVE, session_status());
 
-            new PhpSessionRuntimeResetter()->reset();
+            (new PhpSessionRuntimeResetter())->reset();
 
             self::assertSame('', session_id());
             self::assertSame([], $_SESSION);
@@ -54,7 +54,7 @@ final class PhpSessionRuntimeResetterTest extends TestCase
     #[RunInSeparateProcess]
     public function itDoesNothingHarmfulWhenNoSessionWasStarted(): void
     {
-        new PhpSessionRuntimeResetter()->reset();
+        (new PhpSessionRuntimeResetter())->reset();
 
         self::assertSame([], $_SESSION);
         self::assertSame('', session_id());

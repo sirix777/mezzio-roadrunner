@@ -48,7 +48,7 @@ final class RoadRunnerHttpEntrypointTest extends TestCase
             $roadRunnerHttpTransportEvents->record('reset');
         });
 
-        new RoadRunnerHttpEntrypoint($longRunningHttpApplication, new NullLogger(), new ResponseFactory())->run($fakeRoadRunnerHttpTransport);
+        (new RoadRunnerHttpEntrypoint($longRunningHttpApplication, new NullLogger(), new ResponseFactory()))->run($fakeRoadRunnerHttpTransport);
 
         self::assertSame(['respond:200:ok', 'reset'], $roadRunnerHttpTransportEvents->all());
     }
@@ -58,13 +58,13 @@ final class RoadRunnerHttpEntrypointTest extends TestCase
     {
         $roadRunnerEntrypointTestLogger      = new RoadRunnerEntrypointTestLogger();
         $application                         = $this->createStub(RequestHandlerInterface::class);
-        $serverRequest                       = new ServerRequest()->withUri(new Uri('https://example.test/packages?token=secret'));
+        $serverRequest                       = (new ServerRequest())->withUri(new Uri('https://example.test/packages?token=secret'));
         $longRunningHttpApplication          = new LongRunningHttpApplication($application, $this->createStub(RuntimeResetterInterface::class));
         $fakeRoadRunnerHttpTransport         = new FakeRoadRunnerHttpTransport([$serverRequest, null], new RoadRunnerHttpTransportEvents());
 
         $application->method('handle')->willReturn(new TextResponse('ok'));
 
-        new RoadRunnerHttpEntrypoint($longRunningHttpApplication, $roadRunnerEntrypointTestLogger, new ResponseFactory())->run($fakeRoadRunnerHttpTransport);
+        (new RoadRunnerHttpEntrypoint($longRunningHttpApplication, $roadRunnerEntrypointTestLogger, new ResponseFactory()))->run($fakeRoadRunnerHttpTransport);
 
         $accessRecord = $roadRunnerEntrypointTestLogger->accessRecord();
 
@@ -77,9 +77,16 @@ final class RoadRunnerHttpEntrypointTest extends TestCase
     public function itLogsTheInstalledRoadRunnerVersionOnStart(): void
     {
         $roadRunnerEntrypointTestLogger = new RoadRunnerEntrypointTestLogger();
-        $longRunningHttpApplication     = new LongRunningHttpApplication($this->createStub(RequestHandlerInterface::class), $this->createStub(RuntimeResetterInterface::class));
+        $longRunningHttpApplication     = new LongRunningHttpApplication(
+            $this->createStub(RequestHandlerInterface::class),
+            $this->createStub(RuntimeResetterInterface::class),
+        );
 
-        new RoadRunnerHttpEntrypoint($longRunningHttpApplication, $roadRunnerEntrypointTestLogger, new ResponseFactory())->run(new FakeRoadRunnerHttpTransport([null], new RoadRunnerHttpTransportEvents()));
+        (new RoadRunnerHttpEntrypoint(
+            $longRunningHttpApplication,
+            $roadRunnerEntrypointTestLogger,
+            new ResponseFactory(),
+        ))->run(new FakeRoadRunnerHttpTransport([null], new RoadRunnerHttpTransportEvents()));
 
         self::assertNotSame('unknown', $roadRunnerEntrypointTestLogger->startedRoadRunnerVersion());
     }
@@ -92,9 +99,12 @@ final class RoadRunnerHttpEntrypointTest extends TestCase
             $this->createStub(RequestHandlerInterface::class),
             $this->createStub(RuntimeResetterInterface::class),
         );
-        $fakeRoadRunnerHttpTransport = new FakeRoadRunnerHttpTransport([new MalformedRoadRunnerRequestException(new RuntimeException('invalid payload')), null], $roadRunnerHttpTransportEvents);
+        $fakeRoadRunnerHttpTransport = new FakeRoadRunnerHttpTransport(
+            [new MalformedRoadRunnerRequestException(new RuntimeException('invalid payload')), null],
+            $roadRunnerHttpTransportEvents,
+        );
 
-        new RoadRunnerHttpEntrypoint($longRunningHttpApplication, new NullLogger(), new ResponseFactory())->run($fakeRoadRunnerHttpTransport);
+        (new RoadRunnerHttpEntrypoint($longRunningHttpApplication, new NullLogger(), new ResponseFactory()))->run($fakeRoadRunnerHttpTransport);
 
         self::assertSame(['respond:400:Bad Request'], $roadRunnerHttpTransportEvents->all());
     }
@@ -113,9 +123,12 @@ final class RoadRunnerHttpEntrypointTest extends TestCase
             $roadRunnerHttpTransportEvents->record('reset');
         });
 
-        new RoadRunnerHttpEntrypoint($longRunningHttpApplication, new NullLogger(), new ResponseFactory())->run($fakeRoadRunnerHttpTransport);
+        (new RoadRunnerHttpEntrypoint($longRunningHttpApplication, new NullLogger(), new ResponseFactory()))->run($fakeRoadRunnerHttpTransport);
 
-        self::assertSame(['respond:500:Internal Server Error', 'reset', 'error:RoadRunner HTTP request failed: RuntimeException'], $roadRunnerHttpTransportEvents->all());
+        self::assertSame(
+            ['respond:500:Internal Server Error', 'reset', 'error:RoadRunner HTTP request failed: RuntimeException'],
+            $roadRunnerHttpTransportEvents->all(),
+        );
     }
 
     #[Test]
@@ -132,7 +145,7 @@ final class RoadRunnerHttpEntrypointTest extends TestCase
             $roadRunnerHttpTransportEvents->record('reset');
         });
 
-        new RoadRunnerHttpEntrypoint($longRunningHttpApplication, new NullLogger(), new ResponseFactory())->run($fakeRoadRunnerHttpTransport);
+        (new RoadRunnerHttpEntrypoint($longRunningHttpApplication, new NullLogger(), new ResponseFactory()))->run($fakeRoadRunnerHttpTransport);
 
         self::assertSame([
             'respond:200:',
@@ -146,10 +159,16 @@ final class RoadRunnerHttpEntrypointTest extends TestCase
     public function itReportsAndStopsAfterAProtocolFailureWithoutAttemptingABadRequestResponse(): void
     {
         $roadRunnerHttpTransportEvents    = new RoadRunnerHttpTransportEvents();
-        $longRunningHttpApplication       = new LongRunningHttpApplication($this->createStub(RequestHandlerInterface::class), $this->createStub(RuntimeResetterInterface::class));
-        $fakeRoadRunnerHttpTransport      = new FakeRoadRunnerHttpTransport([new RoadRunnerProtocolException(new RuntimeException('relay failed'))], $roadRunnerHttpTransportEvents);
+        $longRunningHttpApplication       = new LongRunningHttpApplication(
+            $this->createStub(RequestHandlerInterface::class),
+            $this->createStub(RuntimeResetterInterface::class),
+        );
+        $fakeRoadRunnerHttpTransport      = new FakeRoadRunnerHttpTransport(
+            [new RoadRunnerProtocolException(new RuntimeException('relay failed'))],
+            $roadRunnerHttpTransportEvents,
+        );
 
-        new RoadRunnerHttpEntrypoint($longRunningHttpApplication, new NullLogger(), new ResponseFactory())->run($fakeRoadRunnerHttpTransport);
+        (new RoadRunnerHttpEntrypoint($longRunningHttpApplication, new NullLogger(), new ResponseFactory()))->run($fakeRoadRunnerHttpTransport);
 
         self::assertSame([
             'error:RoadRunner HTTP request failed: Sirix\Mezzio\RoadRunner\Exception\RoadRunnerProtocolException',
@@ -161,14 +180,17 @@ final class RoadRunnerHttpEntrypointTest extends TestCase
     public function itReportsAndStopsWhenTheBadRequestResponseCannotBeSent(): void
     {
         $roadRunnerHttpTransportEvents    = new RoadRunnerHttpTransportEvents();
-        $longRunningHttpApplication       = new LongRunningHttpApplication($this->createStub(RequestHandlerInterface::class), $this->createStub(RuntimeResetterInterface::class));
+        $longRunningHttpApplication       = new LongRunningHttpApplication(
+            $this->createStub(RequestHandlerInterface::class),
+            $this->createStub(RuntimeResetterInterface::class),
+        );
         $fakeRoadRunnerHttpTransport      = new FakeRoadRunnerHttpTransport(
             [new MalformedRoadRunnerRequestException(new RuntimeException('invalid payload'))],
             $roadRunnerHttpTransportEvents,
             true,
         );
 
-        new RoadRunnerHttpEntrypoint($longRunningHttpApplication, new NullLogger(), new ResponseFactory())->run($fakeRoadRunnerHttpTransport);
+        (new RoadRunnerHttpEntrypoint($longRunningHttpApplication, new NullLogger(), new ResponseFactory()))->run($fakeRoadRunnerHttpTransport);
 
         self::assertSame([
             'respond:400:Bad Request',
@@ -186,7 +208,7 @@ final class RoadRunnerHttpEntrypointTest extends TestCase
         $longRunningHttpApplication   = new LongRunningHttpApplication($application, $this->createStub(RuntimeResetterInterface::class));
         $fakeRoadRunnerHttpTransport  = new FakeRoadRunnerHttpTransport([new ServerRequest()], $roadRunnerHttpTransportEvents, false, true);
 
-        new RoadRunnerHttpEntrypoint($longRunningHttpApplication, new NullLogger(), new ResponseFactory())->run($fakeRoadRunnerHttpTransport);
+        (new RoadRunnerHttpEntrypoint($longRunningHttpApplication, new NullLogger(), new ResponseFactory()))->run($fakeRoadRunnerHttpTransport);
 
         self::assertSame([
             'respond:500:Internal Server Error',
@@ -202,11 +224,11 @@ final class RoadRunnerHttpEntrypointTest extends TestCase
         $application->method('handle')->willThrowException(new RuntimeException('failure'));
         $transport = new RecordingResponsesTransport([new MalformedRoadRunnerRequestException(new RuntimeException('bad')), new ServerRequest(), null]);
 
-        new RoadRunnerHttpEntrypoint(
+        (new RoadRunnerHttpEntrypoint(
             new LongRunningHttpApplication($application, $this->createStub(RuntimeResetterInterface::class)),
             new NullLogger(),
             new ResponseFactory(),
-        )->run($transport);
+        ))->run($transport);
 
         self::assertCount(2, $transport->responses);
 
@@ -231,7 +253,7 @@ final class RoadRunnerHttpEntrypointTest extends TestCase
         $resetter->method('reset')->willThrowException(new RuntimeException('reset failed'));
         $transport = new FakeRoadRunnerHttpTransport([new ServerRequest(), new ServerRequest(), null], $events);
 
-        new RoadRunnerHttpEntrypoint(new LongRunningHttpApplication($application, $resetter), new NullLogger(), new ResponseFactory())->run($transport);
+        (new RoadRunnerHttpEntrypoint(new LongRunningHttpApplication($application, $resetter), new NullLogger(), new ResponseFactory()))->run($transport);
 
         self::assertSame([
             'respond:200:ok',

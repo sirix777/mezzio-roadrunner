@@ -214,11 +214,14 @@ final class LongRunningHttpApplicationTest extends TestCase
         ;
 
         $this->assertThrows($runtimeException, static function() use ($longRunningHttpApplication, &$events, $runtimeException): void {
-            $longRunningHttpApplication->handleRequest(new ServerRequest(), static function(ResponseInterface $response) use (&$events, $runtimeException): never {
-                $events[] = 'sent';
+            $longRunningHttpApplication->handleRequest(
+                new ServerRequest(),
+                static function(ResponseInterface $response) use (&$events, $runtimeException): never {
+                    $events[] = 'sent';
 
-                throw $runtimeException;
-            });
+                    throw $runtimeException;
+                },
+            );
         });
 
         self::assertSame(['handled', 'sent', 'reset'], $events);

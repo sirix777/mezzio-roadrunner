@@ -34,7 +34,7 @@ final class CompositeRuntimeResetterTest extends TestCase
             }
         };
 
-        new CompositeRuntimeResetter([$first, $second])->reset();
+        (new CompositeRuntimeResetter([$first, $second]))->reset();
 
         self::assertSame(['first', 'second'], $calls);
     }

@@ -22,7 +22,7 @@ final class CycleOrmHeapResetterTest extends TestCase
     {
         $this->expectNotToPerformAssertions();
 
-        new CycleOrmHeapResetter()->reset();
+        (new CycleOrmHeapResetter())->reset();
     }
 
     #[Test]

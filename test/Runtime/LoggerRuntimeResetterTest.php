@@ -29,7 +29,7 @@ final class LoggerRuntimeResetterTest extends TestCase
             }
         };
 
-        new LoggerRuntimeResetter(new Logger('test', [$handler]))->reset();
+        (new LoggerRuntimeResetter(new Logger('test', [$handler])))->reset();
 
         self::assertSame(1, $handler->resets);
     }
@@ -39,7 +39,7 @@ final class LoggerRuntimeResetterTest extends TestCase
     {
         $this->expectNotToPerformAssertions();
 
-        new LoggerRuntimeResetter(new NullLogger())->reset();
+        (new LoggerRuntimeResetter(new NullLogger()))->reset();
     }
 
     #[Test]
