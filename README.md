@@ -15,7 +15,7 @@ Optional packages enable the bundled resetters: `ext-session` (PHP session), `cy
 ## What it does
 
 - Waits for requests from RoadRunner and maps them to PSR-7 server requests (`Psr7RoadRunnerHttpTransport`).
-- Builds the Mezzio `Application` once per worker, loading `config/pipeline.php` and `config/routes.php` relative to the working directory, then handles each request through it (`LongRunningHttpApplication`).
+- Handles each request through the Mezzio `Application` from the container (`LongRunningHttpApplication`); the worker script attaches the pipeline and routes once per worker, as `public/index.php` does.
 - Runs `RuntimeWarmerInterface` services once per worker before the first request, and `RuntimeResetterInterface` services after every request, even when the handler throws.
 - Answers `400 Bad Request` for malformed requests and `500 Internal Server Error` when the application fails (`text/plain; charset=utf-8`), logs each request and stops the worker on unrecoverable errors (`RoadRunnerHttpEntrypoint`).
 
@@ -36,6 +36,8 @@ The container must provide:
 
 declare(strict_types=1);
 
+use Mezzio\Application;
+use Mezzio\MiddlewareFactory;
 use Psr\Container\ContainerInterface;
 use Sirix\Mezzio\RoadRunner\Http\RoadRunnerHttpEntrypoint;
 use Sirix\Mezzio\RoadRunner\Http\RoadRunnerHttpTransportInterface;
@@ -55,6 +57,12 @@ require 'vendor/autoload.php';
 
 /** @var ContainerInterface $container */
 $container = require 'config/container.php';
+
+// Same as public/index.php: the shared Application instance is what the worker serves.
+$app     = $container->get(Application::class);
+$factory = $container->get(MiddlewareFactory::class);
+(require 'config/pipeline.php')($app, $factory, $container);
+(require 'config/routes.php')($app, $factory, $container);
 
 $container->get(RoadRunnerHttpEntrypoint::class)->run(
     $container->get(RoadRunnerHttpTransportInterface::class),

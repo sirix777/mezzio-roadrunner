@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Sirix\Mezzio\RoadRunner\Http;
 
 use Mezzio\Application;
-use Mezzio\MiddlewareFactory;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Sirix\ContainerResolver\ConfigReader;
@@ -20,23 +19,15 @@ final class LongRunningHttpApplicationFactory
         $containerResolver = ContainerResolver::forFactory($container, self::class);
         $configReader      = ConfigReader::fromContainer($containerResolver);
 
-        $application       = $containerResolver->getAs(Application::class, Application::class);
-        $middlewareFactory = $containerResolver->getAs(MiddlewareFactory::class, MiddlewareFactory::class);
-
-        // Relative to the working directory, as in a standard Mezzio skeleton.
-        // @phpstan-ignore require.fileNotFound
-        (require 'config/pipeline.php')($application, $middlewareFactory, $container);
-        // @phpstan-ignore require.fileNotFound
-        (require 'config/routes.php')($application, $middlewareFactory, $container);
-
         $warmers = [];
 
         foreach ($configReader->nonEmptyStringList('runtime_warmers', []) as $warmerId) {
             $warmers[] = $containerResolver->getAs($warmerId, RuntimeWarmerInterface::class);
         }
 
+        // The pipeline and routes are attached by the worker script, as in the Mezzio skeleton's public/index.php.
         return new LongRunningHttpApplication(
-            $application,
+            $containerResolver->getAs(Application::class, Application::class),
             $containerResolver->getAs(RuntimeResetterInterface::class, RuntimeResetterInterface::class),
             $containerResolver->getAs(LoggerInterface::class, LoggerInterface::class),
             $warmers,
