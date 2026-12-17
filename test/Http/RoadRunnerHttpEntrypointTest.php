@@ -177,6 +177,30 @@ final class RoadRunnerHttpEntrypointTest extends TestCase
     }
 
     #[Test]
+    public function itLogsAndReturnsWhenStoppingTheWorkerFails(): void
+    {
+        $roadRunnerHttpTransportEvents = new RoadRunnerHttpTransportEvents();
+        $logger                        = new RecordingMessagesLogger();
+        $longRunningHttpApplication    = new LongRunningHttpApplication(
+            $this->createStub(RequestHandlerInterface::class),
+            $this->createStub(RuntimeResetterInterface::class),
+        );
+        $fakeRoadRunnerHttpTransport = new FakeRoadRunnerHttpTransport(
+            [new RoadRunnerProtocolException(new RuntimeException('relay failed'))],
+            $roadRunnerHttpTransportEvents,
+            failStop: true,
+        );
+
+        (new RoadRunnerHttpEntrypoint($longRunningHttpApplication, $logger, new ResponseFactory()))->run($fakeRoadRunnerHttpTransport);
+
+        self::assertSame([
+            'error:RoadRunner HTTP request failed: Sirix\Mezzio\RoadRunner\Exception\RoadRunnerProtocolException',
+            'stop',
+        ], $roadRunnerHttpTransportEvents->all());
+        self::assertContains('RoadRunner HTTP worker stop failed', $logger->messages);
+    }
+
+    #[Test]
     public function itReportsAndStopsWhenTheBadRequestResponseCannotBeSent(): void
     {
         $roadRunnerHttpTransportEvents    = new RoadRunnerHttpTransportEvents();
@@ -271,6 +295,7 @@ final class FakeRoadRunnerHttpTransport implements RoadRunnerHttpTransportInterf
         private readonly RoadRunnerHttpTransportEvents $roadRunnerHttpTransportEvents,
         private readonly bool $failFirstResponse = false,
         private readonly bool $failErrorReporting = false,
+        private readonly bool $failStop = false,
     ) {}
 
     public function waitRequest(): ?ServerRequestInterface
@@ -305,6 +330,10 @@ final class FakeRoadRunnerHttpTransport implements RoadRunnerHttpTransportInterf
     public function stop(): void
     {
         $this->roadRunnerHttpTransportEvents->record('stop');
+
+        if ($this->failStop) {
+            throw new RuntimeException('stop failed');
+        }
     }
 }
 
@@ -371,6 +400,17 @@ final class RoadRunnerEntrypointTestLogger extends AbstractLogger
         }
 
         return $this->startedRoadRunnerVersion;
+    }
+}
+
+final class RecordingMessagesLogger extends AbstractLogger
+{
+    /** @var list<string> */
+    public array $messages = [];
+
+    public function log(mixed $level, string|Stringable $message, array $context = []): void
+    {
+        $this->messages[] = (string) $message;
     }
 }
 
